@@ -1,17 +1,16 @@
-from flask import Flask, request, jsonify, send_from_directory
+from flask import Flask, request, jsonify
 from flask_cors import CORS
 import json
 import os
 from datetime import datetime
 
-app = Flask(__name__, static_folder='web', static_url_path='')
+app = Flask(__name__)
 CORS(app)
 
-
 # ─────────────────────────────────────────────
-#  Simple file-based DB (no MongoDB/Firebase needed)
+#  Simple file-based DB (Using /tmp for Vercel Serverless)
 # ─────────────────────────────────────────────
-DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
+DATA_DIR = "/tmp/data"
 os.makedirs(DATA_DIR, exist_ok=True)
 
 PATIENTS_FILE  = os.path.join(DATA_DIR, "patients.json")
@@ -59,9 +58,9 @@ def diagnose(symptoms_text: str):
 #  ROUTES
 # ═══════════════════════════════════════════════════════
 
-@app.route("/", methods=["GET"])
+@app.route("/api/hello", methods=["GET"])
 def index():
-    return send_from_directory('web', 'index.html')
+    return jsonify({"status": "✅ Rural Healthcare API is running on Vercel", "version": "1.0"})
 
 
 # ─── Patient Profile ───
@@ -171,8 +170,3 @@ def diagnose_only():
         "disease":     disease,
         "prescription": prescription,
     })
-
-
-if __name__ == "__main__":
-    print("🏥 Rural Healthcare API starting on http://localhost:5000")
-    app.run(debug=True, host="0.0.0.0", port=5000)
