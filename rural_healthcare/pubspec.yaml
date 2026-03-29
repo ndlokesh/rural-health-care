@@ -1,0 +1,39 @@
+name: rural_healthcare
+description: "A new Flutter project."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+  http: ^1.2.0
+  url_launcher: ^6.2.5
+
+  # ✅ FIXED VERSION (COMPATIBLE)
+  speech_to_text: 6.3.0
+
+  pdf: ^3.10.7
+  printing: ^5.12.0
+  jitsi_meet_flutter_sdk: ^11.6.0
+
+  # ✅ Firebase
+  firebase_core: ^2.27.0
+  cloud_firestore: ^4.15.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+# ✅ VERY IMPORTANT FIX (FOR YOUR ERROR)
+dependency_overrides:
+  speech_to_text_platform_interface: 2.1.0
+
+flutter:
+  uses-material-design: true

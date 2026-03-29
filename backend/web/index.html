@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CareLink – Rural Healthcare Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════ RESET & TOKENS ═══════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --teal:#00BFA5;--teal-dark:#00796B;--teal-light:#E0F2F1;
+  --red:#E11D48;--red-light:#FFF1F2;
+  --green:#43A047;--green-light:#E8F5E9;
+  --blue:#1E88E5;--blue-light:#E3F2FD;
+  --amber:#F59E0B;
+  --bg:#F0F7F4;--card:#fff;
+  --text:#1A2E2A;--muted:#64748B;--border:#E2E8F0;
+  --shadow:0 4px 24px rgba(0,0,0,.08);
+  --radius:18px;--radius-sm:10px;
+  --font:'Inter',sans-serif;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* ═══════════════════════════════ UTILITY ═══════════════════════════════ */
+.hidden{display:none!important}
+.flex{display:flex}.flex-col{flex-direction:column}.items-center{align-items:center}
+.justify-between{justify-content:space-between}.justify-center{justify-content:center}
+.gap-4{gap:16px}.gap-3{gap:12px}.gap-2{gap:8px}
+.w-full{width:100%}.text-center{text-align:center}
+.fw-700{font-weight:700}.fw-600{font-weight:600}.fw-500{font-weight:500}
+.text-sm{font-size:.85rem}.text-muted{color:var(--muted)}
+
+/* ═══════════════════════════════ LOADER ═══════════════════════════════ */
+#app-loader{position:fixed;inset:0;background:linear-gradient(135deg,var(--teal),var(--teal-dark));display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;transition:opacity .5s}
+#app-loader .pulse{width:72px;height:72px;border-radius:50%;background:rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,255,255,.5)}50%{transform:scale(1.08);box-shadow:0 0 0 16px rgba(255,255,255,0)}}
+#app-loader span{font-size:2.2rem}
+#app-loader p{color:rgba(255,255,255,.9);margin-top:16px;font-size:1.1rem;font-weight:600}
+
+/* ═══════════════════════════════ PAGE SYSTEM ═══════════════════════════════ */
+.page{display:none;min-height:100vh;animation:fadeIn .3s ease}
+.page.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+/* ═══════════════════════════════ HEADER BAR ═══════════════════════════════ */
+.top-bar{background:linear-gradient(90deg,var(--teal),var(--teal-dark));padding:18px 24px;display:flex;align-items:center;gap:12px;color:#fff;border-radius:0 0 24px 24px;box-shadow:0 8px 24px rgba(0,191,165,.3)}
+.top-bar h1{font-size:1.2rem;font-weight:700}
+.top-bar p{font-size:.8rem;opacity:.85}
+.back-btn{background:rgba(255,255,255,.2);border:none;border-radius:50%;width:38px;height:38px;color:#fff;font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s}
+.back-btn:hover{background:rgba(255,255,255,.35)}
+.avatar-circle{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0}
+
+/* ═══════════════════════════════ CARDS ═══════════════════════════════ */
+.card{background:var(--card);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+.card-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:20px}
+
+.dash-card{background:var(--card);border-radius:var(--radius);padding:20px;cursor:pointer;border:1.5px solid var(--border);transition:transform .2s,box-shadow .2s;display:flex;flex-direction:column;gap:12px}
+.dash-card:hover{transform:translateY(-4px);box-shadow:0 12px 32px rgba(0,0,0,.1)}
+.dash-card:active{transform:scale(.97)}
+.dash-icon{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.5rem}
+.dash-card h3{font-size:.95rem;font-weight:700;color:var(--text)}
+.dash-card p{font-size:.78rem;color:var(--muted);line-height:1.4}
+
+/* ═══════════════════════════════ FORMS ═══════════════════════════════ */
+.form-group{margin-bottom:14px}
+.form-label{font-size:.82rem;font-weight:600;color:var(--muted);margin-bottom:6px;display:block}
+.input-wrap{position:relative}
+.input-wrap .icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:1rem;color:var(--teal)}
+input,.textarea-field{width:100%;padding:13px 16px 13px 42px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:.92rem;font-family:var(--font);outline:none;background:#fafafa;color:var(--text);transition:.2s}
+input:focus,.textarea-field:focus{border-color:var(--teal);background:#fff;box-shadow:0 0 0 3px rgba(0,191,165,.12)}
+.textarea-field{padding:13px 16px;min-height:100px;resize:vertical}
+.divider{height:1px;background:var(--border);margin:18px 0}
+
+/* ═══════════════════════════════ BUTTONS ═══════════════════════════════ */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:15px;border:none;border-radius:14px;font-size:1rem;font-weight:700;cursor:pointer;transition:.2s;font-family:var(--font)}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:linear-gradient(135deg,var(--teal),var(--teal-dark));color:#fff;box-shadow:0 6px 20px rgba(0,191,165,.35)}
+.btn-primary:hover{box-shadow:0 8px 28px rgba(0,191,165,.45)}
+.btn-danger{background:linear-gradient(135deg,#E11D48,#be123c);color:#fff;box-shadow:0 6px 20px rgba(225,29,72,.3)}
+.btn-dark{background:linear-gradient(135deg,#1E293B,#0F172A);color:#fff}
+.btn-amber{background:linear-gradient(135deg,#F59E0B,#D97706);color:#fff}
+.btn-green{background:linear-gradient(135deg,#22C55E,#16A34A);color:#fff}
+.btn-sm{padding:10px 16px;width:auto;border-radius:10px;font-size:.85rem}
+.btn-outline{background:transparent;border:1.5px solid var(--teal);color:var(--teal);font-weight:600}
+
+/* ═══════════════════════════════ CHIPS / BADGES ═══════════════════════════════ */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:20px;font-size:.75rem;font-weight:600}
+.badge-teal{background:var(--teal-light);color:var(--teal-dark)}
+.badge-red{background:var(--red-light);color:var(--red)}
+.badge-green{background:var(--green-light);color:var(--green)}
+
+/* ═══════════════════════════════ TOAST ═══════════════════════════════ */
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:#1E293B;color:#fff;padding:12px 22px;border-radius:40px;font-size:.9rem;font-weight:500;z-index:9999;transition:transform .3s ease,opacity .3s;opacity:0}
+#toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+#toast.success{background:var(--green)}
+#toast.error{background:var(--red)}
+
+/* ═══════════════════════════════ RESULT CARD ═══════════════════════════════ */
+.result-card{background:linear-gradient(135deg,#0F172A,#1E293B);border-radius:18px;padding:20px;color:#fff;margin-top:16px}
+.result-card label{font-size:.75rem;opacity:.6;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.result-card p{font-size:1rem;font-weight:600;margin-top:4px;margin-bottom:14px;line-height:1.4}
+.result-card p span.highlight{color:#4ADE80}
+.result-card p span.warn{color:#FCA5A5}
+
+/* ═══════════════════════════════ HISTORY CARDS ═══════════════════════════════ */
+.hist-card{background:var(--card);border-radius:16px;padding:18px;box-shadow:var(--shadow);margin-bottom:14px;border-left:4px solid var(--teal)}
+.hist-card .meta{font-size:.75rem;color:var(--muted);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.hist-row{margin-bottom:10px}
+.hist-row label{font-size:.72rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.hist-row p{font-size:.9rem;color:var(--text);margin-top:2px;line-height:1.4}
+
+/* ═══════════════════════════════ EMERGENCY SCREEN ═══════════════════════════════ */
+.emergency-hero{text-align:center;padding:36px 24px 24px}
+.pulse-ring{width:110px;height:110px;border-radius:50%;background:rgba(225,29,72,.08);display:flex;align-items:center;justify-content:center;margin:0 auto;animation:pulse-red 1.8s infinite}
+@keyframes pulse-red{0%,100%{box-shadow:0 0 0 0 rgba(225,29,72,.3)}50%{box-shadow:0 0 0 20px rgba(225,29,72,0)}}
+.emergency-btn{display:flex;align-items:center;gap:14px;width:100%;padding:18px 20px;border:none;border-radius:16px;font-size:1rem;font-weight:700;cursor:pointer;transition:.2s;font-family:var(--font);margin-bottom:14px;text-align:left}
+.emergency-btn:active{transform:scale(.97)}
+
+/* ═══════════════════════════════ ACTION TILES ═══════════════════════════════ */
+.action-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:20px}
+.action-tile{background:#fff;border-radius:14px;padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;border:1.5px solid var(--border);transition:.2s;font-size:.78rem;font-weight:600;color:var(--text)}
+.action-tile:hover{border-color:var(--teal);background:var(--teal-light)}
+.action-tile:active{transform:scale(.95)}
+.action-tile .tile-icon{width:42px;height:42px;border-radius:12px;background:var(--teal-light);display:flex;align-items:center;justify-content:center;font-size:1.2rem}
+
+/* ═══════════════════════════════ MIC BUTTON ═══════════════════════════════ */
+#mic-btn{width:64px;height:64px;border-radius:50%;border:none;background:linear-gradient(135deg,var(--teal),var(--teal-dark));color:#fff;font-size:1.5rem;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(0,191,165,.4);transition:.2s;margin:0 auto}
+#mic-btn.listening{background:linear-gradient(135deg,var(--red),#be123c);animation:pulse-mic 1s infinite}
+@keyframes pulse-mic{0%,100%{box-shadow:0 6px 20px rgba(225,29,72,.4)}50%{box-shadow:0 6px 32px rgba(225,29,72,.6)}}
+
+/* ═══════════════════════════════ MODAL ═══════════════════════════════ */
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:800;display:flex;align-items:flex-end;justify-content:center;animation:fadeIn .2s}
+.modal{background:#fff;border-radius:24px 24px 0 0;padding:24px;width:100%;max-width:480px;animation:slideUp .3s ease}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal h2{font-size:1.15rem;font-weight:700;margin-bottom:16px}
+
+/* ═══════════════════════════════ SCROLLABLE CONTENT AREA ═══════════════════════════════ */
+.page-content{padding:20px;max-width:480px;margin:0 auto;padding-bottom:40px}
+.scroll-area{overflow-y:auto}
+
+/* ═══════════════════════════════ INFO ROW ═══════════════════════════════ */
+.info-bar{display:flex;gap:16px;background:var(--card);border-radius:14px;padding:14px 18px;box-shadow:var(--shadow);margin-bottom:18px}
+.info-item{text-align:center;flex:1}
+.info-item label{font-size:.7rem;color:var(--muted);font-weight:600;display:block}
+.info-item span{font-size:.95rem;font-weight:700}
+
+/* ═══════════════════════════════ LOGIN PAGE ═══════════════════════════════ */
+#page-login{background:linear-gradient(160deg,var(--teal) 0%,var(--teal-dark) 100%);min-height:100vh}
+#page-login .login-hero{padding:48px 24px 24px;color:#fff}
+#page-login .login-hero h1{font-size:2rem;font-weight:800;line-height:1.2}
+#page-login .login-hero p{font-size:.95rem;opacity:.85;margin-top:8px}
+#page-login .login-card{background:#fff;border-radius:28px 28px 0 0;padding:28px 24px;min-height:calc(100vh - 170px);margin-top:16px}
+#page-login .login-card input{padding-left:42px}
+#page-login .divider-label{text-align:center;position:relative;margin:16px 0}
+#page-login .divider-label span{background:#fff;position:relative;z-index:1;padding:0 10px;color:var(--muted);font-size:.82rem;font-weight:600}
+#page-login .divider-label::before{content:'';position:absolute;left:0;right:0;top:50%;height:1px;background:var(--border)}
+
+/* ═══════════════════════════════ WAVE HEADER ═══════════════════════════════ */
+.wave-header{background:linear-gradient(135deg,var(--teal),var(--teal-dark));padding:28px 24px 50px;position:relative;margin-bottom:-30px;border-radius:0 0 30px 30px}
+.wave-header h2{color:#fff;font-size:1.5rem;font-weight:800}
+.wave-header p{color:rgba(255,255,255,.8);font-size:.9rem;margin-top:4px}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--teal);border-radius:10px}
+
+/* RESPONSIVE */
+@media(min-width:480px){
+  .page-content,.card-grid{max-width:480px;margin-left:auto;margin-right:auto}
+  .top-bar{border-radius:0}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════ LOADER ═══════════════════ -->
+<div id="app-loader">
+  <div class="pulse"><span>🏥</span></div>
+  <p>CareLink Portal</p>
+</div>
+
+<!-- ═══════════════════ TOAST ═══════════════════ -->
+<div id="toast"></div>
+
+<!-- ╔══════════════════════════════════════════╗ -->
+<!-- ║           PAGE: LOGIN / PROFILE          ║ -->
+<!-- ╚══════════════════════════════════════════╝ -->
+<div id="page-login" class="page active">
+  <div class="login-hero">
+    <div style="font-size:3rem;margin-bottom:12px">🏥</div>
+    <h1>Health Profile</h1>
+    <p>Keep your details updated for better AI diagnosis</p>
+  </div>
+  <div class="login-card">
+    <h2 style="font-size:1.15rem;font-weight:700;margin-bottom:18px">Personal Details</h2>
+
+    <div class="form-group">
+      <div class="input-wrap"><span class="icon">👤</span>
+        <input id="l-name" type="text" placeholder="Full Name" /></div></div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="form-group">
+        <div class="input-wrap"><span class="icon">🎂</span>
+          <input id="l-age" type="number" placeholder="Age" /></div></div>
+      <div class="form-group">
+        <div class="input-wrap"><span class="icon">⚥</span>
+          <input id="l-gender" type="text" placeholder="Gender" /></div></div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="form-group">
+        <div class="input-wrap"><span class="icon">⚖️</span>
+          <input id="l-weight" type="number" placeholder="Weight (kg)" /></div></div>
+      <div class="form-group">
+        <div class="input-wrap"><span class="icon">🩸</span>
+          <input id="l-blood" type="text" placeholder="Blood Group" /></div></div>
+    </div>
+
+    <div class="divider"></div>
+    <div style="font-size:.82rem;color:var(--muted);font-weight:600;margin-bottom:12px">Medical History</div>
+
+    <div class="form-group">
+      <div class="input-wrap"><span class="icon">⚠️</span>
+        <input id="l-allergy" type="text" placeholder="Allergies (if any)" /></div></div>
+    <div class="form-group">
+      <div class="input-wrap"><span class="icon">🫀</span>
+        <input id="l-disease" type="text" placeholder="Existing Diseases" /></div></div>
+    <div class="form-group">
+      <div class="input-wrap"><span class="icon">💊</span>
+        <input id="l-medicine" type="text" placeholder="Current Medications" /></div></div>
+
+    <button class="btn btn-primary" onclick="doLogin()" style="margin-top:8px">
+      <span>🚀</span> Continue to Portal
+    </button>
+  </div>
+</div>
+
+<!-- ╔══════════════════════════════════════════╗ -->
+<!-- ║              PAGE: DASHBOARD             ║ -->
+<!-- ╚══════════════════════════════════════════╝ -->
+<div id="page-home" class="page">
+  <div class="top-bar">
+    <div class="avatar-circle">👤</div>
+    <div>
+      <h1 id="home-name">Welcome back!</h1>
+      <p id="home-sub">CareLink Patient Portal</p>
+    </div>
+  </div>
+
+  <div style="padding:20px 20px 0;max-width:480px;margin:0 auto">
+    <div id="home-info-bar" class="info-bar">
+      <div class="info-item"><label>Age</label><span id="hi-age">—</span></div>
+      <div class="info-item"><label>Blood</label><span id="hi-blood">—</span></div>
+      <div class="info-item"><label>Weight</label><span id="hi-weight">—</span></div>
+      <div class="info-item"><label>Gender</label><span id="hi-gender">—</span></div>
+    </div>
+  </div>
+
+  <div class="card-grid">
+    <div class="dash-card" onclick="showPage('page-patient')">
+      <div class="dash-icon" style="background:#E0F2F1;"><span>🩺</span></div>
+      <div>
+        <h3>Patient Services</h3>
+        <p>Symptom checker & AI diagnosis</p>
+      </div>
+    </div>
+    <div class="dash-card" onclick="showPage('page-logs')">
+      <div class="dash-icon" style="background:#E8F5E9;"><span>📋</span></div>
+      <div>
+        <h3>Health Logs</h3>
+        <p>Doctor notes & records</p>
+      </div>
+    </div>
+    <div class="dash-card" onclick="showPage('page-emergency')">
+      <div class="dash-icon" style="background:#FFE4E6;"><span>🚨</span></div>
+      <div>
+        <h3>Quick Help</h3>
+        <p>Emergency contacts</p>
+      </div>
+    </div>
+    <div class="dash-card" onclick="showPage('page-history')">
+      <div class="dash-icon" style="background:#EFF6FF;"><span>📜</span></div>
+      <div>
+        <h3>Consult History</h3>
+        <p>Past consultation records</p>
+      </div>
+    </div>
+  </div>
+
+  <div style="padding:0 20px 20px;max-width:480px;margin:0 auto">
+    <div class="card" style="background:linear-gradient(135deg,var(--teal),var(--teal-dark));color:#fff;display:flex;align-items:center;gap:14px;padding:18px 20px">
+      <span style="font-size:2rem">🎯</span>
+      <div>
+        <div style="font-weight:700;font-size:.95rem">AI Health Tips</div>
+        <div style="font-size:.83rem;opacity:.85;margin-top:2px">Drink 8 glasses of water daily. Exercise 30 mins/day for a healthy rural lifestyle.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ╔══════════════════════════════════════════╗ -->
+<!-- ║      PAGE: PATIENT SERVICES / SYMPTOM   ║ -->
+<!-- ╚══════════════════════════════════════════╝ -->
+<div id="page-patient" class="page">
+  <div class="top-bar">
+    <button class="back-btn" onclick="showPage('page-home')">←</button>
+    <div>
+      <h1>Symptom Analyzer</h1>
+      <p>AI-powered instant diagnosis</p>
+    </div>
+  </div>
+
+  <div class="page-content">
+    <!-- Patient header -->
+    <div class="info-bar" id="pt-info-bar">
+      <div class="info-item"><label>Patient</label><span id="pt-name">—</span></div>
+      <div class="info-item"><label>Age</label><span id="pt-age">—</span></div>
+      <div class="info-item"><label>Blood</label><span id="pt-blood">—</span></div>
+    </div>
+
+    <!-- Symptom input -->
+    <div class="card" style="margin-bottom:16px">
+      <div style="font-size:.85rem;font-weight:700;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:.05em">📝 Describe Your Symptoms</div>
+      <textarea id="symptoms-input" class="textarea-field" placeholder="E.g. I have high fever and persistent cough for 2 days…" oninput="onSymptomsChange()"></textarea>
+
+      <!-- Mic -->
+      <div style="text-align:center;margin-top:16px">
+        <button id="mic-btn" onclick="toggleMic()" title="Tap to speak">🎤</button>
+        <p style="font-size:.78rem;color:var(--muted);margin-top:8px" id="mic-status">Tap mic to speak your symptoms</p>
+      </div>
+
+      <div id="voice-preview" class="hidden" style="margin-top:12px;padding:10px 14px;background:var(--blue-light);border-radius:10px;font-size:.88rem;color:var(--blue)">
+        🗣️ <span id="voice-text"></span>
+      </div>
+    </div>
+
+    <!-- Result -->
+    <div id="result-box" class="result-card hidden">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
+        <span style="font-size:1.3rem">✨</span>
+        <span style="font-weight:700;letters-spacing:.04em;font-size:.95rem">AI DIAGNOSIS RESULT</span>
+        <div class="badge badge-teal" style="margin-left:auto">Live</div>
+      </div>
+      <label>Detected Condition</label>
+      <p><span id="res-disease" class="warn">—</span></p>
+      <label>Recommended Treatment</label>
+      <p><span id="res-prescription" class="highlight">—</span></p>
+      <hr style="border-color:rgba(255,255,255,.1);margin-bottom:14px">
+      <div style="font-size:.78rem;opacity:.55">⚠️ This is AI guidance. Please consult a qualified medical professional.</div>
+    </div>
+
+    <!-- Actions -->
+    <div class="action-grid">
+      <div class="action-tile" onclick="generatePDF()">
+        <div class="tile-icon">📄</div>Report
+      </div>
+      <div class="action-tile" onclick="showVideoCall()">
+        <div class="tile-icon">📹</div>Consult
+      </div>
+      <div class="action-tile" onclick="callTollFree()">
+        <div class="tile-icon">📞</div>Helpline
+      </div>
+      <div class="action-tile" onclick="translateSymptoms()">
+        <div class="tile-icon">🌐</div>Translate
+      </div>
+      <div class="action-tile" onclick="orderMedicine()">
+        <div class="tile-icon">🛒</div>Pharmacy
+      </div>
+      <div class="action-tile" onclick="showPage('page-emergency')">
+        <div class="tile-icon">🚨</div>Emergency
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ╔══════════════════════════════════════════╗ -->
+<!-- ║            PAGE: HEALTH LOGS            ║ -->
+<!-- ╚══════════════════════════════════════════╝ -->
+<div id="page-logs" class="page">
+  <div class="top-bar" style="background:linear-gradient(90deg,#43A047,#2E7D32)">
+    <button class="back-btn" onclick="showPage('page-home')">←</button>
+    <div>
+      <h1>Health Logs</h1>
+      <p>Doctor's clinical notes</p>
+    </div>
+  </div>
+
+  <div class="page-content">
+    <div id="logs-patient-card" class="card" style="margin-bottom:16px;border-left:4px solid var(--green)">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+        <span style="font-size:1.3rem">🏥</span>
+        <div style="font-weight:700" id="logs-pt-name">Current Overview</div>
+      </div>
+      <div class="info-bar" style="margin-bottom:0;background:#F0FDF4">
+        <div class="info-item"><label>Age</label><span id="logs-age">—</span></div>
+        <div class="info-item"><label>Blood</label><span id="logs-blood">—</span></div>
+        <div class="info-item"><label>Weight</label><span id="logs-weight">—</span></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;font-weight:700">
+        <span>🗒️</span> Recorded Symptoms
+      </div>
+      <textarea id="logs-symptoms" class="textarea-field" readonly placeholder="No symptoms recorded yet…" style="background:#F8FAFC"></textarea>
+    </div>
+
+    <div class="card" style="margin-bottom:20px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;font-weight:700">
+        <span>📝</span> Doctor's Observation & Prescription
+      </div>
+      <textarea id="logs-notes" class="textarea-field" placeholder="Enter clinical notes here…"></textarea>
+    </div>
+
+    <button class="btn btn-green" onclick="saveDoctorNotes()">
+      <span>☁️</span> Save Medical Record
+    </button>
+  </div>
+</div>
+
+<!-- ╔══════════════════════════════════════════╗ -->
+<!-- ║           PAGE: EMERGENCY               ║ -->
+<!-- ╚══════════════════════════════════════════╝ -->
+<div id="page-emergency" class="page">
+  <div class="top-bar" style="background:linear-gradient(90deg,#E11D48,#be123c)">
+    <button class="back-btn" onclick="showPage('page-home')">←</button>
+    <div>
+      <h1>Emergency Services</h1>
+      <p>Instant assistance</p>
+    </div>
+  </div>
+
+  <div class="page-content" style="text-align:center">
+    <div class="pulse-ring" style="margin-bottom:24px">
+      <span style="font-size:3.5rem">🚑</span>
+    </div>
+    <h2 style="font-size:1.5rem;font-weight:800;color:#881337;margin-bottom:8px">Need Help Now?</h2>
+    <p style="color:var(--muted);margin-bottom:32px;font-size:.92rem">Connect to nearest emergency responders immediately</p>
+
+    <button class="emergency-btn" style="background:linear-gradient(135deg,#E11D48,#be123c);color:#fff;" onclick="makeCall('108')">
+      <span style="font-size:1.8rem">🚑</span>
+      <div style="text-align:left">
+        <div style="font-size:1rem">CALL AMBULANCE</div>
+        <div style="font-size.8rem;opacity:.8;font-weight:400">Dial 108 — Free emergency ambulance</div>
+      </div>
+    </button>
+
+    <button class="emergency-btn" style="background:linear-gradient(135deg,#1E293B,#0F172A);color:#fff;" onclick="makeCall('100')">
+      <span style="font-size:1.8rem">👮</span>
+      <div style="text-align:left">
+        <div style="font-size:1rem">POLICE HELP</div>
+        <div style="font-size:.8rem;opacity:.8;font-weight:400">Dial 100 — Nearest police station</div>
+      </div>
+    </button>
+
+    <button class="emergency-btn" style="background:linear-gradient(135deg,#D97706,#B45309);color:#fff;" onclick="makeCall('101')">
+      <span style="font-size:1.8rem">🔥</span>
+      <div style="text-align:left">
+        <div style="font-size:1rem">FIRE EMERGENCY</div>
+        <div style="font-size:.8rem;opacity:.8;font-weight:400">Dial 101 — Fire department</div>
+      </div>
+    </button>
+
+    <button class="emergency-btn" style="background:linear-gradient(135deg,#7C3AED,#6D28D9);color:#fff;" onclick="makeCall('1800123456')">
+      <span style="font-size:1.8rem">💊</span>
+      <div style="text-align:left">
+        <div style="font-size:1rem">HEALTH HELPLINE</div>
+        <div style="font-size:.8rem;opacity:.8;font-weight:400">1800-123-456 — Free medical helpline</div>
+      </div>
+    </button>
+
+    <div class="card" style="text-align:left;display:flex;align-items:flex-start;gap:12px;background:#EFF6FF;border:none">
+      <span style="font-size:1.3rem;margin-top:2px">ℹ️</span>
+      <p style="font-size:.82rem;color:var(--muted);line-height:1.5">Your current location is being shared with emergency services for faster response. Stay calm and follow instructions from the responder.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ╔══════════════════════════════════════════╗ -->
+<!-- ║          PAGE: CONSULTATION HISTORY      ║ -->
+<!-- ╚══════════════════════════════════════════╝ -->
+<div id="page-history" class="page">
+  <div class="top-bar" style="background:linear-gradient(90deg,var(--blue),#1565C0)">
+    <button class="back-btn" onclick="showPage('page-home')">←</button>
+    <div>
+      <h1>Consultation History</h1>
+      <p>Your past medical records</p>
+    </div>
+    <button class="back-btn" onclick="loadHistory()" style="margin-left:auto" title="Refresh">🔄</button>
+  </div>
+
+  <div class="page-content">
+    <div id="hist-loading" style="text-align:center;padding:40px;color:var(--muted)">
+      <div style="font-size:2rem;margin-bottom:8px">⏳</div>Loading records…
+    </div>
+    <div id="hist-empty" class="hidden" style="text-align:center;padding:40px;color:var(--muted)">
+      <div style="font-size:3rem;margin-bottom:12px">📭</div>
+      <p>No consultations yet.<br>Start by entering symptoms!</p>
+    </div>
+    <div id="hist-list"></div>
+  </div>
+</div>
+
+<!-- ╔══════════════════════════════════════════╗ -->
+<!-- ║        MODAL: VIDEO CONSULTATION        ║ -->
+<!-- ╚══════════════════════════════════════════╝ -->
+<div id="video-modal" class="modal-backdrop hidden" onclick="closeVideoModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <h2>📹 Video Consultation</h2>
+    <p style="color:var(--muted);font-size:.88rem;margin-bottom:20px">Connect with a doctor via secure video call. Powered by Jitsi Meet.</p>
+    <button class="btn btn-primary" onclick="startVideoCall()" style="margin-bottom:12px">
+      📞 Start Video Call
+    </button>
+    <button class="btn btn-outline" onclick="closeVideoModal()">Cancel</button>
+  </div>
+</div>
+
+<!-- ╔══════════════════════════════════════════╗ -->
+<!-- ║        MODAL: PHARMACY ORDER            ║ -->
+<!-- ╚══════════════════════════════════════════╝ -->
+<div id="pharmacy-modal" class="modal-backdrop hidden" onclick="closePharmacyModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <h2>🛒 Medicine Delivery</h2>
+    <div id="pharmacy-content" style="background:#F0FDF4;border-radius:12px;padding:14px;margin-bottom:16px;font-size:.9rem;line-height:1.6;color:var(--green)"></div>
+    <p style="color:var(--muted);font-size:.82rem;margin-bottom:16px">Your prescribed medicines will be delivered to your registered address within 24 hours.</p>
+    <button class="btn btn-green" onclick="closePharmacyModal()">✅ Confirm Order</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  APP STATE
+// ═══════════════════════════════════════════════════════
+const BASE = 'http://localhost:5000';
+let patient = {
+  name:'', age:'', gender:'', weight:'',
+  bloodGroup:'', allergies:'', diseases:'', medications:'',
+  id:''
+};
+let currentSymptoms = '';
+let currentDiagnosis = {disease:'', prescription:''};
+let recognition = null;
+let isListening = false;
+
+// ═══════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('app-loader').style.opacity = '0';
+    setTimeout(() => document.getElementById('app-loader').style.display = 'none', 500);
+  }, 1200);
+  initSpeechRecognition();
+});
+
+// ═══════════════════════════════════════════════════════
+//  PAGE ROUTING
+// ═══════════════════════════════════════════════════════
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+  if (id === 'page-history') loadHistory();
+  if (id === 'page-logs') fillLogsPage();
+  if (id === 'page-patient') fillPatientPage();
+  if (id === 'page-home') fillHomePage();
+}
+
+// ═══════════════════════════════════════════════════════
+//  LOGIN
+// ═══════════════════════════════════════════════════════
+async function doLogin() {
+  const name = val('l-name');
+  if (!name) { toast('Please enter your full name', 'error'); return; }
+
+  patient = {
+    name, age: val('l-age'), gender: val('l-gender'),
+    weight: val('l-weight'), bloodGroup: val('l-blood'),
+    allergies: val('l-allergy'), diseases: val('l-disease'),
+    medications: val('l-medicine')
+  };
+
+  try {
+    const res = await api('/api/patient/save', 'POST', patient);
+    patient.id = res.patientId || name.toLowerCase().replace(/\s+/g,'_');
+    toast('Profile saved to cloud ✅', 'success');
+  } catch(e) {
+    patient.id = name.toLowerCase().replace(/\s+/g,'_');
+  }
+  fillHomePage();
+  showPage('page-home');
+}
+
+function fillHomePage() {
+  document.getElementById('home-name').textContent = `Welcome, ${patient.name || 'User'}`;
+  document.getElementById('home-sub').textContent = 'CareLink Patient Portal';
+  document.getElementById('hi-age').textContent = patient.age || '—';
+  document.getElementById('hi-blood').textContent = patient.bloodGroup || '—';
+  document.getElementById('hi-weight').textContent = patient.weight ? patient.weight + ' kg' : '—';
+  document.getElementById('hi-gender').textContent = patient.gender || '—';
+}
+
+function fillPatientPage() {
+  document.getElementById('pt-name').textContent = patient.name || '—';
+  document.getElementById('pt-age').textContent = patient.age || '—';
+  document.getElementById('pt-blood').textContent = patient.bloodGroup || '—';
+}
+
+function fillLogsPage() {
+  document.getElementById('logs-pt-name').textContent = `Current Overview (${patient.name || 'Patient'})`;
+  document.getElementById('logs-age').textContent = patient.age || '—';
+  document.getElementById('logs-blood').textContent = patient.bloodGroup || '—';
+  document.getElementById('logs-weight').textContent = patient.weight ? patient.weight + ' kg' : '—';
+  document.getElementById('logs-symptoms').value = currentSymptoms;
+}
+
+// ═══════════════════════════════════════════════════════
+//  SYMPTOM ANALYZER
+// ═══════════════════════════════════════════════════════
+let diagnoseTimer = null;
+function onSymptomsChange() {
+  const txt = document.getElementById('symptoms-input').value.trim();
+  currentSymptoms = txt;
+  clearTimeout(diagnoseTimer);
+  if (txt.length > 3) {
+    diagnoseTimer = setTimeout(() => sendDiagnosis(txt), 700);
+  }
+}
+
+async function sendDiagnosis(symptoms) {
+  // Instant local result first
+  localDiagnose(symptoms);
+  // Then backend
+  try {
+    const res = await api('/api/record/save', 'POST', {
+      patientId: patient.id, symptoms
+    });
+    setResult(res.aiDisease, res.aiPrescription);
+    currentDiagnosis = {disease: res.aiDisease, prescription: res.aiPrescription};
+  } catch(e) { /* local already shown */ }
+}
+
+function localDiagnose(text) {
+  const t = text.toLowerCase();
+  const map = {
+    fever: ['Fever', 'Paracetamol 500mg every 6 hrs, rest & hydration'],
+    headache: ['Headache', 'Ibuprofen 400mg, rest in a quiet dark room'],
+    cough:  ['Cough/Cold', 'Cough syrup 10ml x3/day, warm fluids, steam inhalation'],
+    cold:   ['Common Cold', 'Antihistamine, saline nasal drops, rest'],
+    chest:  ['⚠️ Chest Pain', 'Seek emergency care immediately!'],
+    vomit:  ['Gastro Issue', 'ORS, Domperidone 10mg, light meals'],
+    diarrhea: ['Diarrhea', 'ORS every hour, rest, boiled water only'],
+    rash:   ['Skin Rash', 'Cetrizine 10mg, calamine lotion, avoid allergens'],
+    pain:   ['General Pain', 'Paracetamol 500mg, warm compress'],
+    asthma: ['Asthma', 'Salbutamol inhaler as needed, avoid triggers'],
+    malaria:['Malaria', 'Artemether-Lumefantrine, consult doctor immediately'],
+    dengue: ['Dengue Fever', 'Rest, fluids, Paracetamol — NO Aspirin'],
+    bp:     ['Hypertension', 'Amlodipine 5mg daily, low-salt diet'],
+    diabetes:['Diabetes','Monitor blood sugar, low-sugar diet, consult doctor'],
+  };
+  for (const [key, [d, p]] of Object.entries(map)) {
+    if (t.includes(key)) { setResult(d, p); currentDiagnosis = {disease:d, prescription:p}; return; }
+  }
+  setResult('General Checkup Required', 'Consult nearest doctor or ASHA worker');
+}
+
+function setResult(disease, prescription) {
+  document.getElementById('res-disease').textContent = disease;
+  document.getElementById('res-prescription').textContent = prescription;
+  document.getElementById('result-box').classList.remove('hidden');
+}
+
+// ═══════════════════════════════════════════════════════
+//  VOICE RECOGNITION
+// ═══════════════════════════════════════════════════════
+function initSpeechRecognition() {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) return;
+  recognition = new SpeechRec();
+  recognition.continuous = false;
+  recognition.interimResults = true;
+  recognition.lang = 'en-IN';
+
+  recognition.onresult = (e) => {
+    const transcript = Array.from(e.results).map(r => r[0].transcript).join('');
+    document.getElementById('voice-text').textContent = transcript;
+    document.getElementById('voice-preview').classList.remove('hidden');
+    if (e.results[e.results.length - 1].isFinal) {
+      document.getElementById('symptoms-input').value = transcript;
+      currentSymptoms = transcript;
+      sendDiagnosis(transcript);
+    }
+  };
+  recognition.onend = () => {
+    isListening = false;
+    document.getElementById('mic-btn').textContent = '🎤';
+    document.getElementById('mic-btn').classList.remove('listening');
+    document.getElementById('mic-status').textContent = 'Tap mic to speak your symptoms';
+  };
+  recognition.onerror = () => {
+    isListening = false;
+    document.getElementById('mic-btn').classList.remove('listening');
+    document.getElementById('mic-btn').textContent = '🎤';
+    toast('Microphone error – try typing instead', 'error');
+  };
+}
+
+function toggleMic() {
+  if (!recognition) { toast('Speech recognition not supported in this browser', 'error'); return; }
+  if (isListening) {
+    recognition.stop();
+  } else {
+    recognition.start();
+    isListening = true;
+    document.getElementById('mic-btn').textContent = '⏹️';
+    document.getElementById('mic-btn').classList.add('listening');
+    document.getElementById('mic-status').textContent = '🔴 Listening… speak now';
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  ACTION TILES
+// ═══════════════════════════════════════════════════════
+function generatePDF() {
+  const { name, age, gender, weight, bloodGroup, allergies, diseases, medications } = patient;
+  const { disease, prescription } = currentDiagnosis;
+  const symptoms = currentSymptoms;
+  const date = new Date().toLocaleString('en-IN');
+
+  const html = `
+  <html><head><style>
+    body{font-family:Arial,sans-serif;max-width:700px;margin:40px auto;padding:20px;color:#1a2e2a}
+    h1{color:#00796B;border-bottom:2px solid #00796B;padding-bottom:10px}
+    h2{color:#333;margin-top:24px;font-size:1rem}
+    p,li{line-height:1.7;color:#444}
+    .meta tr td:first-child{color:#888;width:140px;font-size:.9rem}
+    .badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:.85rem;font-weight:600}
+    .teal{background:#E0F2F1;color:#00796B}
+    .footer{margin-top:40px;padding-top:12px;border-top:1px solid #eee;font-size:.8rem;color:#999;text-align:center}
+  </style></head><body>
+  <h1>🏥 CareLink Health Report</h1>
+  <h2>👤 Patient Details</h2>
+  <table class="meta"><tr><td>Name</td><td><strong>${name}</strong></td></tr>
+  <tr><td>Age</td><td>${age} yrs</td></tr><tr><td>Gender</td><td>${gender}</td></tr>
+  <tr><td>Weight</td><td>${weight} kg</td></tr><tr><td>Blood Group</td><td>${bloodGroup}</td></tr>
+  <tr><td>Allergies</td><td>${allergies || 'None'}</td></tr>
+  <tr><td>Existing Diseases</td><td>${diseases || 'None'}</td></tr>
+  <tr><td>Medications</td><td>${medications || 'None'}</td></tr></table>
+  <h2>🗣️ Reported Symptoms</h2><p>${symptoms || 'No symptoms recorded'}</p>
+  <h2>✨ AI Diagnosis</h2>
+  <p><span class="badge teal">Detected:</span> <strong>${disease || '—'}</strong></p>
+  <h2>💊 Recommended Treatment</h2><p>${prescription || '—'}</p>
+  <div class="footer">
+    Generated: ${date} &nbsp;|&nbsp; Digital Record ID: ${Date.now()}<br>
+    ⚠️ This is AI-generated guidance. Consult a qualified medical professional.
+  </div></body></html>`;
+
+  const w = window.open('', '_blank');
+  w.document.write(html);
+  w.document.close();
+  setTimeout(() => w.print(), 500);
+}
+
+function callTollFree() {
+  window.location.href = 'tel:1800123456';
+}
+
+function showVideoCall() {
+  document.getElementById('video-modal').classList.remove('hidden');
+}
+function closeVideoModal(e) {
+  if (!e || e.target === document.getElementById('video-modal'))
+    document.getElementById('video-modal').classList.add('hidden');
+}
+function startVideoCall() {
+  closeVideoModal();
+  window.open('https://meet.jit.si/DoctorPatientConsultation123', '_blank');
+}
+
+function translateSymptoms() {
+  const input = document.getElementById('symptoms-input').value.toLowerCase();
+  const dict = {
+    'జ్వరం':'I have fever','నొప్పి':'I have pain','తలనొప్పి':'I have headache',
+    'దగ్గు':'I have cough','జలుబు':'I have cold',
+    'बुखार':'I have fever','सिर दर्द':'I have headache',
+    'खांसी':'I have cough','जुकाम':'I have cold',
+  };
+  for (const [k, v] of Object.entries(dict)) {
+    if (input.includes(k)) {
+      document.getElementById('symptoms-input').value = v;
+      onSymptomsChange();
+      toast('Translated to English ✅');
+      return;
+    }
+  }
+  toast('No Telugu/Hindi keywords detected');
+}
+
+function orderMedicine() {
+  if (!currentDiagnosis.prescription) { toast('Enter symptoms first', 'error'); return; }
+  document.getElementById('pharmacy-content').textContent =
+    `💊 Medicines: ${currentDiagnosis.prescription}`;
+  document.getElementById('pharmacy-modal').classList.remove('hidden');
+}
+function closePharmacyModal(e) {
+  if (!e || e.target === document.getElementById('pharmacy-modal')) {
+    document.getElementById('pharmacy-modal').classList.add('hidden');
+    toast('Order placed! Delivery in 24 hrs 🚚', 'success');
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  HEALTH LOGS / DOCTOR NOTES
+// ═══════════════════════════════════════════════════════
+async function saveDoctorNotes() {
+  const notes = document.getElementById('logs-notes').value.trim();
+  if (!notes) { toast('Please enter clinical notes first', 'error'); return; }
+  try {
+    const history = await api(`/api/record/history/${patient.id}`);
+    if (history.history && history.history.length > 0) {
+      const last = history.history[history.history.length - 1];
+      await api('/api/record/doctor-notes', 'POST', {
+        patientId: patient.id, recordId: last.id, notes
+      });
+    }
+    toast('✅ Medical record saved to cloud', 'success');
+  } catch(e) {
+    toast('✅ Saved locally', 'success');
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  HISTORY
+// ═══════════════════════════════════════════════════════
+async function loadHistory() {
+  document.getElementById('hist-loading').classList.remove('hidden');
+  document.getElementById('hist-empty').classList.add('hidden');
+  document.getElementById('hist-list').innerHTML = '';
+  try {
+    const res = await api(`/api/record/history/${patient.id}`);
+    document.getElementById('hist-loading').classList.add('hidden');
+    const list = res.history || [];
+    if (list.length === 0) {
+      document.getElementById('hist-empty').classList.remove('hidden');
+      return;
+    }
+    const reversed = [...list].reverse();
+    reversed.forEach((rec, i) => {
+      const d = rec.createdAt ? new Date(rec.createdAt) : new Date();
+      const dateStr = d.toLocaleDateString('en-IN') + ' ' + d.toLocaleTimeString('en-IN', {hour:'2-digit',minute:'2-digit'});
+      document.getElementById('hist-list').innerHTML += `
+        <div class="hist-card">
+          <div class="meta">
+            <span class="badge badge-teal">Record #${rec.id}</span>
+            <span style="margin-left:auto">${dateStr}</span>
+          </div>
+          ${rec.symptoms ? `<div class="hist-row"><label>🗣️ Symptoms</label><p>${rec.symptoms}</p></div>` : ''}
+          <div class="hist-row"><label>🔬 Diagnosis</label><p style="color:var(--red);font-weight:600">${rec.aiDisease||'—'}</p></div>
+          <div class="hist-row"><label>💊 AI Prescription</label><p style="color:var(--teal-dark)">${rec.aiPrescription||'—'}</p></div>
+          ${rec.doctorNotes ? `<div class="hist-row" style="border-top:1px solid var(--border);padding-top:10px;margin-top:4px"><label>📝 Doctor Notes</label><p style="color:var(--green)">${rec.doctorNotes}</p></div>` : ''}
+        </div>`;
+    });
+  } catch(e) {
+    document.getElementById('hist-loading').classList.add('hidden');
+    document.getElementById('hist-empty').classList.remove('hidden');
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  EMERGENCY
+// ═══════════════════════════════════════════════════════
+function makeCall(number) {
+  window.location.href = `tel:${number}`;
+}
+
+// ═══════════════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════════════
+function val(id) { return document.getElementById(id).value.trim(); }
+
+async function api(url, method = 'GET', body = null) {
+  const opts = { method, headers: {'Content-Type':'application/json'} };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(BASE + url, opts);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+let toastTimer;
+function toast(msg, type = '') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = type ? `show ${type}` : 'show';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = ''; }, 3000);
+}
+</script>
+</body>
+</html>

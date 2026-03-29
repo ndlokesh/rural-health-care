@@ -1,0 +1,39 @@
+# ─── Python / Backend ───
+__pycache__/
+*.pyc
+*.pyo
+.env
+.venv/
+venv/
+*.egg-info/
+dist/
+
+# ─── Flask data files (patient records - private) ───
+backend/data/
+
+# ─── Flutter ───
+rural_healthcare/.dart_tool/
+rural_healthcare/build/
+rural_healthcare/.flutter-plugins
+rural_healthcare/.flutter-plugins-dependencies
+rural_healthcare/.packages
+rural_healthcare/pubspec.lock
+**/.dart_tool/
+**/build/
+**/.flutter-plugins*
+**/.packages
+
+# ─── IDE ───
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+
+# ─── OS ───
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ─── Node (if any) ───
+node_modules/
